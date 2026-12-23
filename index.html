@@ -64,13 +64,16 @@ const quieto=matchMedia('(prefers-reduced-motion:reduce)');
 
 /* ---------- dados: tudo no aparelho. Reler o disco antes de gravar: duas abas abertas não apagam uma à outra ---------- */
 let CHAVE='high-tide-v1',agora=()=>Date.now();
-const PADRAO={meta:2500,copos:[200,300,500],dias:{}};
-const dia=(t=agora())=>{const d=new Date(t-4*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}; // o dia vira às 4h
-function ler(){try{const d=JSON.parse(localStorage.getItem(CHAVE));if(d&&d.meta>0&&d.dias&&d.copos?.length===3)return d}catch{}return structuredClone(PADRAO)}
+const PADRAO={v:2,meta:2500,copos:[200,500,1000],dias:{}};
+const dia=(t=agora())=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}; // vira à meia-noite do aparelho
+// versão 1: o dia virava às 4h e os botões eram xícara, copo e garrafa. Cada gole volta para o dia do relógio
+function atual(d){if(d.v>=2)return d;const dias={},metas={};for(const [k,l] of Object.entries(d.dias))for(const x of l){const n=x.t?dia(x.t):k;(dias[n]??=[]).push(x);metas[n]??=d.metas?.[n]||d.metas?.[k]||d.meta}
+  return {...d,v:2,dias,metas:{...d.metas,...metas},copos:[d.copos[1]===300?200:d.copos[1],d.copos[2],1000]}}
+function ler(){try{const d=JSON.parse(localStorage.getItem(CHAVE));if(d&&d.meta>0&&d.dias&&d.copos?.length===3)return atual(d)}catch{}return structuredClone(PADRAO)}
 let D=ler(),salvou=true;
 function muda(f){D=ler();f(D);try{localStorage.setItem(CHAVE,JSON.stringify(D));salvou=true}catch{salvou=false}mostra()}
 const total=(k=dia())=>Math.max(0,(D.dias[k]||[]).reduce((s,x)=>s+x.ml,0));
-const L=ml=>{const v=ml/1000;return String(+v.toFixed(2))};
+const M=ml=>ml<1000?ml+' ml':L(ml)+' L',L=ml=>{const v=ml/1000;return String(+v.toFixed(2))};
 
 /* ---------- cena ---------- */
 const BAIXO=-.56,CHEIO=.44;
@@ -166,9 +169,10 @@ function quadro(ms){requestAnimationFrame(quadro);if(document.hidden||ms-ant<15)
 
 /* ---------- som: curto, baixo e só em resposta ao dedo ---------- */
 let AC=null;
-function som(tipo){try{AC??=new (window.AudioContext||window.webkitAudioContext)();AC.resume();const t=AC.currentTime;
-  if(tipo==='agua'){const b=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.6;f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(1300,t+.16);f.frequency.exponentialRampToValueAtTime(320,t+.5);g.gain.value=.09;s.connect(f).connect(g).connect(AC.destination);s.start()}
-  else for(const [f0,v] of [[98,.09],[147,.05],[196,.025]]){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(f0*.97,t);o.frequency.linearRampToValueAtTime(f0,t+.25);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.3);g.gain.setValueAtTime(v,t+1.2);g.gain.linearRampToValueAtTime(0,t+2.1);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+2.2)}}catch{}}
+function gota(ac,t,f0,f1,vol,dur){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*.35);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.018);g.gain.setTargetAtTime(0,t+.02,dur*.24);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur*2)}
+// recipiente maior, gota mais grave
+function toca(ac,tipo,i=1){const t=ac.currentTime+.005;if(tipo==='agua'){const f=[430,350,270][i];gota(ac,t,f,f*1.32,.027,.2);gota(ac,t+.11,f*1.22,f*1.5,.012,.16)}else if(tipo==='volta')gota(ac,t,340,250,.02,.2);else [262,330,392].forEach((f,n)=>gota(ac,t+n*.16,f,f*1.003,.038,1.1))}
+function som(tipo,i){try{AC??=new (window.AudioContext||window.webkitAudioContext)();AC.resume().then(()=>toca(AC,tipo,i))}catch{}}
 
 /* ---------- somar, puxar, desfazer ---------- */
 let ultima=null,relogio=0;
@@ -176,17 +180,19 @@ function mostra(){const ml=previa??total(),cheio=ml>=D.meta;alvo=nivel(ml);if(ch
   $('#num b').textContent=L(ml);$('#num span').textContent=salvou?'of '+L(D.meta)+' liters':'not saved';if(quieto.matches&&pronto)requestAnimationFrame(()=>pinta(0))}
 function registra(ml){if(!ml)return;const id=agora()+'-'+Math.random().toString(36).slice(2,6),k=dia();const real=Math.max(ml,-total());if(!real)return;
   muda(d=>{(d.dias[k]??=[]).push({id,ml:real,t:agora()});(d.metas??={})[k]=d.meta});ultima={id,k};$('#voz').textContent=L(total())+' of '+L(D.meta)+' liters';
-  const b=$('#desf');b.textContent='Undo '+(real>0?'+':'−')+Math.abs(real)+' ml';b.hidden=false;clearTimeout(relogio);relogio=setTimeout(some,7000)}
+  const b=$('#desf');b.textContent='Undo '+(real>0?'+':'−')+M(Math.abs(real));b.hidden=false;clearTimeout(relogio);relogio=setTimeout(some,7000)}
 const some=()=>{$('#desf').hidden=true;ultima=null};
-function desfaz(){if(!ultima)return;const {id,k}=ultima;some();muda(d=>d.dias[k]=(d.dias[k]||[]).filter(x=>x.id!==id));som('agua')}
+function desfaz(){if(!ultima)return;const {id,k}=ultima;some();muda(d=>d.dias[k]=(d.dias[k]||[]).filter(x=>x.id!==id));som('volta')}
 $('#desf').onclick=desfaz;
-const DES=[['cup','M5 8.500h11.500v5.500a5.750 5.750 0 0 1-11.500 0zM16.500 10H18a2.600 2.600 0 0 1 0 5.200h-1.800','M6.500 12h8.500v2a4.250 4.250 0 0 1-8.500 0z'],['glass','M5.500 3.500h13L17 20.500H7z','M7.700 10h8.600l-.8 8.800H8.500z'],['bottle','M10 2h4M10.500 2v4C10.500 8 8 8.700 8 11.300V19.500a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V11.300C16 8.700 13.500 8 13.500 6V2','M9.700 13h4.600v6.800H9.700z']];
+const DES=[['glass','M7 8h10l-1.200 13.500H8.200z','M8.800 13h6.400l-.6 6.800H9.400z',13],
+ ['bottle','M10.200 5h3.600M10.500 5v2.800C10.500 9.600 8.500 10.200 8.500 12.500V19.500a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V12.500c0-2.300-2-2.900-2-4.700V5','M10.200 14h3.600v5.800H10.200z',14],
+ ['big bottle','M9.200 1h5.600M9.800 1v2.800C9.800 6 5.500 6.500 5.500 10.200V19a2.500 2.500 0 0 0 2.500 2.500h8a2.500 2.500 0 0 0 2.500-2.500V10.200C18.500 6.500 14.200 6 14.200 3.800V1','M7.300 11.500h9.400v8.300H7.300z',11.5]];
 let preso=0;
-DES.forEach(([nome,traco,agua],i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<svg viewBox="0 0 24 24"><clipPath id="c${i}"><path d="${agua}"/></clipPath><g clip-path="url(#c${i})"><rect class="ag" x="0" y="${[12,10,13][i]}" width="24" height="14"/></g><path d="${traco}"/></svg>`;$('#doca').append(b);
+DES.forEach(([nome,traco,agua,nv],i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<svg viewBox="0 0 24 24"><clipPath id="c${i}"><path d="${agua}"/></clipPath><g clip-path="url(#c${i})"><rect class="ag" x="0" y="${nv}" width="24" height="14"/></g><path d="${traco}"/></svg>`;$('#doca').append(b);
   b.onclick=()=>{const t=performance.now();if(t<preso)return;preso=t+450; // toque duplo não soma duas vezes
-    luz(i);b.classList.remove('bebe');void b.offsetWidth;b.classList.add('bebe');toque=[(i-1)*caixa[1]*.66,0];som('agua');registra(D.copos[i])};
+    luz(i);b.classList.remove('bebe');void b.offsetWidth;b.classList.add('bebe');toque=[(i-1)*caixa[1]*.66,0];som('agua',i);registra(D.copos[i])};
   b.onpointerenter=e=>{if(e.pointerType==='mouse')luz(i)}});
-const nomes=()=>[...$('#doca').children].forEach((b,i)=>b.setAttribute('aria-label',DES[i][0]+', '+D.copos[i]+' ml'));
+const nomes=()=>[...$('#doca').children].forEach((b,i)=>b.setAttribute('aria-label',DES[i][0]+', '+M(D.copos[i])));
 let apaga=0;function luz(i){focoA=(i-1)*caixa[1]*2/3;if(forca<.05)foco=focoA;forcaA=1;[...$('#doca').children].forEach((b,j)=>b.classList.toggle('on',i===j));clearTimeout(apaga);apaga=setTimeout(()=>{forcaA=0;$('#doca .on')?.classList.remove('on')},2600)}
 // puxar o mar: a água acompanha o dedo, de 50 em 50 ml
 tela.onpointerdown=e=>{if(arrasto)return;arrasto={id:e.pointerId,y:e.clientY,base:total(),ml:0};try{tela.setPointerCapture(e.pointerId)}catch{}toque=[(e.clientX*2-W)/A,0]};
@@ -197,9 +203,9 @@ addEventListener('keydown',e=>{if($('#folha').open)return;if((e.ctrlKey||e.metaK
 
 /* ---------- semana e meta ---------- */
 function mini(ml,k0){const k=lim(ml/(D.metas?.[k0]||D.meta),0,1),h=132-k*92,on=k>=1;return `<svg viewBox="0 0 46 150" aria-hidden="true"><rect width="46" height="150" rx="14" fill="#0a3440"/>${on?'<circle cx="23" cy="27" r="20" fill="#ffc45e" opacity=".32"/>':''}<path d="M16 38h14l5 106H11z" fill="#efe6d6"/><path d="M15.200 56h15.700l1 21H14.200zM13.200 98h19.700l1 21H12.200z" fill="#e0301f"/><path d="M14 21h18L23 11z" fill="#e0301f"/><rect x="17" y="21" width="12" height="13" fill="${on?'#ffd883':'#16414c'}"/><rect x="12" y="34" width="22" height="4" fill="#cdbfae"/>${k?`<path d="M0 ${h}q11.500-5 23 0t23 0V136a14 14 0 0 1-14 14H14A14 14 0 0 1 0 136z" fill="#15c9b8" opacity=".78"/>`:''}</svg>`}
-function folha(){const f=$('#folha'),hoje=new Date(agora()-4*36e5);let s='';for(let i=6;i>=0;i--){const d=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-i,12),kd=dia(+d),ml=total(kd);s+=`<div>${mini(ml,kd)}<b>${ml?L(ml):'0'}</b><i>${i?d.toLocaleDateString('en',{weekday:'short'}):'Today'}</i></div>`}
+function folha(){const f=$('#folha'),hoje=new Date(agora());let s='';for(let i=6;i>=0;i--){const d=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-i,12),kd=dia(+d),ml=total(kd);s+=`<div>${mini(ml,kd)}<b>${ml?L(ml):'0'}</b><i>${i?d.toLocaleDateString('en',{weekday:'short'}):'Today'}</i></div>`}
   const linha=(n,v,k)=>`<div class="lin"><span>${n}</span><button class="p" type="button" data-k="${k}" data-s="-1" aria-label="less, ${n}"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><output>${v}</output><button class="p" type="button" data-k="${k}" data-s="1" aria-label="more, ${n}"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>`;
-  f.innerHTML=`<div class="cab"><h2>Week</h2><button class="p" type="button" data-k="fecha" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sem">${s}</div>`+linha('Goal',L(D.meta)+' L','meta')+DES.map(([n],i)=>linha(n[0].toUpperCase()+n.slice(1),D.copos[i]+' ml',i)).join('')}
+  f.innerHTML=`<div class="cab"><h2>Week</h2><button class="p" type="button" data-k="fecha" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sem">${s}</div>`+linha('Goal',L(D.meta)+' L','meta')+DES.map(([n],i)=>linha(n[0].toUpperCase()+n.slice(1),M(D.copos[i]),i)).join('')}
 $('#abre').onclick=()=>{folha();$('#folha').showModal()};
 $('#folha').onclick=e=>{const f=$('#folha');if(e.target===f){const b=f.getBoundingClientRect();if(e.clientY<b.top||e.clientX<b.left||e.clientX>b.right)f.close();return}const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k==='fecha')return f.close();
   const s=+b.dataset.s,k=b.dataset.k;muda(d=>{if(k==='meta'){d.meta=lim(d.meta+s*250,1000,5000);(d.metas??={})[dia()]=d.meta}else d.copos[k]=lim(d.copos[k]+s*50,50,1500)});nomes();folha();f.querySelector(`[data-k="${k}"][data-s="${s}"]`).focus()};
@@ -214,10 +220,12 @@ liga();nomes();mostra();medir();y=alvo;acima=y<-.2?1:0;pronto=true;document.font
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 window.__autoteste=()=>{const r=[],ok=(c,m)=>{if(!c)r.push(m)},ch=CHAVE,rel=agora,s=som;som=()=>{};try{CHAVE='high-tide-teste';localStorage.removeItem(CHAVE);D=ler();let t=new Date(2026,11,23,15).getTime();agora=()=>t;const b=$('#doca').children;preso=0;
-  ok(total()===0,'dia novo não começou em zero');b[1].click();ok(total()===300,'copo não somou');b[1].click();ok(total()===300,'toque duplo somou duas vezes');desfaz();ok(total()===0,'desfazer falhou');
+  ok(total()===0,'dia novo não começou em zero');b[1].click();ok(total()===500,'garrafa não somou');b[1].click();ok(total()===500,'toque duplo somou duas vezes');desfaz();ok(total()===0,'desfazer falhou');
   const o=ler();o.dias[dia()]=[{id:'x',ml:500}];localStorage.setItem(CHAVE,JSON.stringify(o));registra(250);ok(total()===750,'apagou o que a outra aba salvou');registra(-5000);ok(total()===0,'passou de zero para baixo');
   registra(2500);ok(lampAlvo===1&&Math.abs(nivel(total())-CHEIO)<1e-6,'meta não acendeu a lâmpada');registra(-50);ok(lampAlvo===0,'lâmpada ficou acesa abaixo da meta');
-  t=new Date(2026,11,24,3,30).getTime();ok(total()===2450,'virou o dia antes das 4h');t+=36e5;ok(total()===0,'não virou o dia às 4h');
+  t=new Date(2026,11,23,23,59).getTime();ok(total()===2450,'virou o dia antes da meia-noite');t+=6e4;ok(total()===0&&dia()==='2026-12-24','não virou o dia à meia-noite');
+  localStorage.setItem(CHAVE,JSON.stringify({meta:2000,copos:[200,300,500],metas:{'2026-12-22':2000},dias:{'2026-12-22':[{id:'a',ml:300,t:+new Date(2026,11,22,20)},{id:'b',ml:500,t:+new Date(2026,11,23,0,30)}]}}));
+  D=ler();ok(total('2026-12-22')===300&&total('2026-12-23')===500&&D.metas['2026-12-23']===2000,'gole da madrugada ficou no dia errado');ok(D.copos+''==='200,500,1000','recipientes antigos não mudaram');
   registra(2500);const k0=dia();muda(d=>d.meta=3000);ok(mini(total(k0),k0).includes('ffd883'),'meta nova apagou a lâmpada de um dia cumprido');
   const seg=getSelection().toString();ok(!seg,'texto selecionado');ok(gl?vivo:true,'a cena não ligou')}finally{localStorage.removeItem(CHAVE);CHAVE=ch;agora=rel;som=s;D=ler();some();clarao=0;mostra();y=alvo;lamp=lampAlvo}return r};
 </script>

@@ -1,5 +1,5 @@
 // Rede primeiro, para nunca prender na versão antiga. Sem a resposta inteira e boa em 2 s, usa a guardada.
-const CACHE = 'high-tide-1';
+const CACHE = 'high-tide-2';
 const BASE = ['./', 'manifest.webmanifest', 'fonts/bricolage-latin.woff2', 'icones/icone-180.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())));
 // Só limpa o que é deste app: outros apps no mesmo endereço dividem os caches.
