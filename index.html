@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02161c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<title>High Tide</title>
+<style>
+@font-face{font-family:Bricolage;src:url(fonts/bricolage-latin.woff2) format("woff2");font-weight:200 800;font-stretch:75% 100%;font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#2a0d33,#c4385c 34%,#0a8a86 52%,#02222e)}
+body{position:fixed;inset:0;color:#fff;font:600 19px/1.25 Bricolage,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#mar{opacity:0;position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}#mar:active{cursor:grabbing}
+#num{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;text-shadow:0 1px 18px rgb(0 20 30/.55)}
+#num b{display:block;font-size:var(--n);line-height:.8;font-weight:800;font-stretch:75%;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+#num span{display:block;margin-top:14px;font-size:21px;font-weight:700;font-stretch:88%}
+#doca{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(332px,calc(100vw - 40px));height:84px;display:grid;grid-template-columns:repeat(3,1fr)}
+#doca button{display:grid;place-items:center;border-radius:42px;transition:scale .35s cubic-bezier(.34,1.45,.64,1)}
+#doca button.on{scale:1.22}#doca button:active{scale:.94}
+#doca svg{width:42px;height:42px;overflow:visible}
+svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#doca .ag{fill:#fff;stroke:none;transition:transform .5s cubic-bezier(.3,.9,.3,1)}
+#doca button.bebe .ag{animation:bebe .9s cubic-bezier(.5,0,.3,1)}
+@keyframes bebe{45%,55%{transform:translateY(16px)}}
+#desf{position:absolute;left:50%;bottom:calc(118px + env(safe-area-inset-bottom));transform:translateX(-50%);height:48px;padding:0 22px;border-radius:24px;background:rgb(0 22 30/.62);box-shadow:inset 0 0 0 1px rgb(255 255 255/.4);font-size:18px;white-space:nowrap;transition:opacity .2s}
+#desf[hidden]{display:block;opacity:0;pointer-events:none;visibility:hidden}
+#abre{position:absolute;right:calc(14px + env(safe-area-inset-right));top:calc(14px + env(safe-area-inset-top));width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:rgb(0 10 20/.34);box-shadow:inset 0 0 0 1px rgb(255 255 255/.32)}
+#abre svg,.p svg{width:25px;height:25px}
+dialog{border:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94dvh;padding:24px 22px calc(24px + env(safe-area-inset-bottom));background:#04222b;color:#fff;border-radius:34px 34px 0 0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+dialog::backdrop{background:rgb(0 8 14/.55)}
+dialog[open]{animation:sobe .3s cubic-bezier(.2,.8,.2,1)}@keyframes sobe{from{transform:translateY(60px);opacity:0}}
+.cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+h2{margin:0;font-size:34px;line-height:1;font-weight:800;font-stretch:80%;letter-spacing:-.02em}
+.p{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgb(255 255 255/.4);flex:none}
+.sem{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center;font-size:17px}
+.sem svg{width:100%;height:150px;display:block;stroke:none}.sem b{display:block;font-weight:800;font-size:18px}.sem i{font-style:normal;color:#9fd3cf}
+.lin{display:flex;align-items:center;gap:14px;min-height:64px;border-top:1px solid rgb(255 255 255/.14);font-size:21px}.lin:first-of-type{margin-top:18px}
+.lin span{flex:1}.lin output{min-width:82px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:900px){dialog{margin:auto 24px 24px auto;border-radius:34px;max-width:460px}}
+@media(max-height:560px){#num span{margin-top:8px}#doca{height:68px;bottom:12px}#desf{bottom:90px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="mar" aria-hidden="true"></canvas>
+<div id="num" aria-hidden="true"><b></b><span></span></div>
+<p class="sr" aria-live="polite" id="voz"></p>
+<button id="abre" type="button" aria-label="Week and goal"><svg viewBox="0 0 24 24"><path d="M5 20V13M12 20V5M19 20V9"/></svg></button>
+<button id="desf" type="button" hidden></button>
+<div id="doca"></div>
+<dialog id="folha" aria-label="Week and goal"></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),liso=(a,b,v)=>{const k=lim((v-a)/(b-a),0,1);return k*k*(3-2*k)};
+const treme=v=>{if(navigator.userActivation?.hasBeenActive)navigator.vibrate?.(v)};
+const quieto=matchMedia('(prefers-reduced-motion:reduce)');
+
+/* ---------- dados: tudo no aparelho. Reler o disco antes de gravar: duas abas abertas não apagam uma à outra ---------- */
+let CHAVE='high-tide-v1',agora=()=>Date.now();
+const PADRAO={meta:2500,copos:[200,300,500],dias:{}};
+const dia=(t=agora())=>{const d=new Date(t-4*36e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}; // o dia vira às 4h
+function ler(){try{const d=JSON.parse(localStorage.getItem(CHAVE));if(d&&d.meta>0&&d.dias&&d.copos?.length===3)return d}catch{}return structuredClone(PADRAO)}
+let D=ler(),salvou=true;
+function muda(f){D=ler();f(D);try{localStorage.setItem(CHAVE,JSON.stringify(D));salvou=true}catch{salvou=false}mostra()}
+const total=(k=dia())=>Math.max(0,(D.dias[k]||[]).reduce((s,x)=>s+x.ml,0));
+const L=ml=>{const v=ml/1000;return String(+v.toFixed(2))};
+
+/* ---------- cena ---------- */
+const BAIXO=-.56,CHEIO=.44;
+const nivel=ml=>{const k=ml/D.meta;return k<=1?BAIXO+(CHEIO-BAIXO)*k:CHEIO+.055*(1-Math.exp(-(k-1)*3))};
+let alvo=nivel(total()),y=alvo,vel=0,agito=0,lamp=total()>=D.meta?1:0,lampAlvo=lamp,foco=0,focoA=0,forca=0,forcaA=0,toque=[0,9],acima=1,clarao=0,arrasto=null,previa=null;
+const HORAS=[ // hora, horizonte, meio, alto, luz na torre, estrelas
+ [0,[.07,.16,.2],[.02,.05,.1],[.004,.008,.022],[.2,.32,.42],1],[4.6,[.08,.17,.21],[.02,.05,.1],[.004,.008,.022],[.2,.32,.42],1],
+ [6.2,[1.5,.6,.28],[.6,.15,.24],[.07,.04,.13],[1.2,.8,.62],.35],[8.5,[1.,.95,.72],[.2,.5,.62],[.03,.15,.32],[1.25,1.12,.95],0],
+ [13,[.5,.92,.95],[.09,.42,.62],[.015,.12,.3],[1.3,1.25,1.12],0],[16.8,[1.15,.8,.4],[.35,.32,.42],[.04,.1,.25],[1.35,1.02,.72],0],
+ [18.6,[1.5,.42,.12],[.62,.06,.2],[.07,.02,.1],[1.35,.85,.62],.5],[20.4,[.3,.09,.16],[.07,.03,.1],[.008,.008,.03],[.36,.34,.44],1],[24,[.07,.16,.2],[.02,.05,.1],[.004,.008,.022],[.2,.32,.42],1]];
+let horaFixa=null;
+function ceu(){const d=new Date(agora()),h=horaFixa??d.getHours()+d.getMinutes()/60;let i=0;while(i<HORAS.length-2&&h>=HORAS[i+1][0])i++;const a=HORAS[i],b=HORAS[i+1],k=(h-a[0])/(b[0]-a[0]),m=(p,q)=>Array.isArray(p)?p.map((v,j)=>v+(q[j]-v)*k):p+(q-p)*k;
+  const sol=h>5.6&&h<19.4,f=sol?(h-5.6)/13.8:((h+24-19.4)%24)/10.2;return {hz:m(a[1],b[1]),me:m(a[2],b[2]),al:m(a[3],b[3]),lt:m(a[4],b[4]),es:m(a[5],b[5]),sol:[-.27,.1+Math.sin(f*Math.PI)*.62,sol?1:0]}}
+const FS=`precision highp float;uniform vec2 r;uniform float t,L,ag,lamp,es,fx,ff,cl;uniform vec3 hz,me,al,lt,sol,D;uniform vec2 tq;
+float hs(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float no(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1.,0.)),f.x),mix(hs(i+vec2(0.,1.)),hs(i+vec2(1.,1.)),f.x),f.y);}
+float fb(vec2 p){float a=.5,x=0.;for(int i=0;i<4;i++){x+=a*no(p);p=mat2(.8,.6,-.6,.8)*p*2.03+7.1;a*=.5;}return x*1.04;}
+float caus(vec2 p){float c=0.;for(int i=0;i<2;i++){float f=float(i);vec2 q=p+vec2(no(p*1.7+t*.25+f*9.),no(p*1.7-t*.25+f*5.+3.))*1.1;c+=pow(1.-abs(2.*no(q*(1.6+f*.6)+f*4.)-1.),7.);}return c*.75;}
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+float px;const float TX=.12,H=.16;
+float farol(vec2 p,out float x){float l=mix(.17,.105,smoothstep(-1.2,.5,p.y));x=p.x/l;return abs(p.x)-l;}
+vec3 torre(vec2 p,vec3 luz,float um){float x;farol(p,x);float n=sqrt(max(0.,1.-x*x)),k=.13+.9*pow(max(0.,x*-.55+n*.62),1.4),fx=step(.5,fract(p.y*2.1+.18));
+ vec3 b=mix(vec3(.93,.88,.8),vec3(.86,.07,.05),fx);b*=.8+.3*fb(p*vec2(16.,9.));b*=mix(1.,.64,smoothstep(.55,.75,fb(p*vec2(9.,3.)+4.)));b*=k*luz;
+ vec2 j=vec2(p.x-.02,mod(p.y+.29,.48)-.24);float jd=max(abs(j.x)-.02,abs(j.y)-.034),ac=smoothstep(L+.02,L-.05,p.y);b=mix(b,vec3(.07,.035,.03),smoothstep(px,-px,jd-.007)*.75);
+ vec3 jc=mix(vec3(.05,.05,.07)+luz*.06,vec3(2.1,1.15,.36)*um,ac);return mix(b,jc,smoothstep(px,-px,jd));}
+vec3 cena(vec2 p){
+ float w0=1.+ag*3.;float dx=p.x-tq.x,on=exp(-abs(abs(dx)-tq.y*.55)*16.)*exp(-tq.y*1.7);
+ float l=L+(.013*sin(p.x*7.+t)+.009*sin(p.x*17.-t*1.6)+.004*sin(p.x*41.+t*2.))*w0+on*.045*cos(dx*26.);
+ float s=p.y-l;vec3 c;
+ if(s>0.){float k=p.y-H;c=mix(hz,me,smoothstep(0.,.32,k));c=mix(c,al,smoothstep(.2,.8,k));
+  float nv=fb(vec2(p.x*2.2+t*.015,p.y*9.));c+=hz*smoothstep(.5,.8,nv)*smoothstep(.7,.05,k)*.45;c*=1.-.3*smoothstep(.5,.8,fb(vec2(p.x*1.6+9.-t*.01,p.y*7.)));
+  vec2 e=(p+3.)*85.;float a=hs(floor(e));c+=step(.972,a)*smoothstep(.24,.0,length(fract(e)-.5))*smoothstep(.2,.7,k)*es*(.55+.45*sin(t*1.5+a*400.));
+  float ds=length(p-sol.xy);vec3 sc=mix(vec3(.75,.95,1.),mix(vec3(2.6,1.2,.45),vec3(2.4,2.2,1.7),smoothstep(.3,.6,sol.y)),sol.z);float luaF=mix(smoothstep(-px,px,length(p-sol.xy-vec2(.028,.016))-.054),1.,sol.z);
+  c+=sc*smoothstep(px,-px,ds-.062)*luaF*step(H,p.y)+sc*exp(-ds*7.)*.35*mix(.3,1.,sol.z);
+  if(k<0.){float f=-k;float br=pow(no(vec2(p.x*14.+t*.3,1./(f+.02)*1.8-t)),4.);c=mix(hz*.36,vec3(.02,.09,.12)+me*.12,smoothstep(0.,.09,f))+sc*br*exp(-abs(p.x-sol.x)*3.)*.6*smoothstep(.34,.0,f);
+   // maré baixa: a praia molhada aparece
+   float pr=-.26+.03*sin(p.x*3.+1.)+.012*sin(p.x*11.+t*.4),q=pr-p.y;if(q>-.02){vec3 ar=mix(vec3(.2,.13,.1),vec3(.34,.22,.15),fb(vec2(p.x*7.,p.y*26.)))*(lt*.75+.05);ar+=hz*.22*smoothstep(.45,.7,fb(vec2(p.x*3.,p.y*13.)+5.));ar*=1.-.4*smoothstep(.52,.6,fb(vec2(p.x*12.,p.y*30.)));c=mix(c,ar,smoothstep(0.,.02,q));c+=vec3(.8)*lt*smoothstep(.012,.0,abs(q-.004))*.4*step(-.02,q);}}
+  vec2 q=p-vec2(TX,0.);
+  // facho: gira devagar e só existe quando a meta chega
+  if(lamp>.01){float g=t*.55,cs=cos(g);vec2 v=q-vec2(0.,.615);for(int i=0;i<2;i++){float sg=i==0?1.:-1.,dir=cs*sg,al2=abs(cs);float a2=v.x*dir;if(a2>0.){float lg=abs(v.x)/max(al2,.3);float ab=abs(v.y+abs(v.x)*.03)/(.018+abs(v.x)*.15);c+=vec3(1.7,1.15,.5)*exp(-ab*ab*2.2)*exp(-lg*.9)*lamp*smoothstep(.05,.5,al2)*.75;}}c+=vec3(2.,1.3,.5)*exp(-length(v)*9.)*lamp*(.4+.5*pow(1.-abs(cs),3.));}
+  float x,d=farol(q,x);vec3 lz=lt+vec3(.5,.28,.1)*lamp*smoothstep(-.2,.6,q.y);
+  if(q.y<.52)c=mix(c,torre(q,lz,1.),smoothstep(px,-px,d));
+  float ro=q.y+.6-.055*fb(vec2(q.x*9.,3.))-.05*(1.-smoothstep(.1,.36,abs(q.x)));if(q.y<-.4)c=mix(c,vec3(.13,.1,.1)*(.5+fb(q*22.))*lt,smoothstep(.004,-.004,ro+smoothstep(.2,.42,abs(q.x))*.3));
+  float gal=max(abs(q.x)-.15,abs(q.y-.535)-.018);c=mix(c,(vec3(.1,.07,.07)+vec3(.16,.12,.1)*smoothstep(.15,-.15,q.x))*(lz+.1),smoothstep(px,-px,gal));
+  float vid=max(abs(q.x)-.085,abs(q.y-.615)-.062);vec3 vd=mix(vec3(.05,.07,.09)+lt*vec3(.16,.2,.22)*(.6+.5*step(abs(q.x+q.y*.4-.22),.03)),vec3(1.1,.62,.2)+vec3(5.,3.2,1.3)*exp(-length(q-vec2(0.,.615))*24.),lamp);
+  vd=mix(vec3(.06,.04,.04),vd,smoothstep(.0,px*1.5,abs(fract((q.x+.085)/.0425+.5)-.5)*.0425-.0016));c=mix(c,vd,smoothstep(px,-px,vid));
+  float lt2=length((q-vec2(0.,.606))*vec2(1.25,1.))-.026;c=mix(c,mix(vec3(.3,.36,.36)*(lt+.1),vec3(7.,5.,2.4),lamp),smoothstep(px,-px,lt2));
+  float tet=max(abs(q.x)-(.115-(q.y-.677)*1.15),max(.677-q.y,q.y-.765));c=mix(c,vec3(.55,.045,.04)*(.75-q.x*4.)*(lz+.08),smoothstep(px,-px,tet));c=mix(c,vec3(.04)*lt,step(max(abs(q.x)-.005,abs(q.y-.785)-.03),0.));
+ }else{float f=-s,dia=dot(lt,vec3(.33))*.72+.12;
+  vec2 w=p+vec2(sin(p.y*16.+t*1.4)*.007*(1.+ag),0.)*smoothstep(0.,.1,f);
+  c=mix(vec3(.05,.62,.55),vec3(.0,.15,.21),smoothstep(.0,.55,f));c=mix(c,vec3(.0,.035,.07),smoothstep(.45,1.1,f));c+=hz*.10*exp(-f*7.);c*=mix(.42,1.,dia);
+  float a=atan(w.x-sol.x*1.2,.8-w.y);float raio=fb(vec2(a*13.+t*.06,t*.05))*fb(vec2(a*29.-t*.04,2.));c+=vec3(.35,1.,.75)*pow(raio*2.1,2.2)*exp(-f*2.1)*.7*dia;
+  vec2 q=w-vec2(TX,0.);q.x*=.94;float x,d=farol(q,x);vec3 tt=torre(q,vec3(.62,.95,.85)*(1.25*exp(-f*.9)+.16)*mix(.35,1.,dia),.9)+vec3(.25,.9,.7)*caus(q*vec2(7.,5.))*exp(-f*2.3)*.26*dia;
+  vec2 jj=vec2(q.x-.02,mod(q.y+.29,.48)-.24);tt=mix(tt,vec3(.01,.12,.13),(1.-exp(-f*.62))*(1.-.7*exp(-length(jj)*22.)));c=mix(c,tt,smoothstep(.004,-.004,d));c+=vec3(1.,.6,.2)*exp(-length(jj)*15.)*.2*smoothstep(.2,.0,abs(q.x));
+  float ch=-.86+.08*fb(vec2(w.x*4.,1.))+.05*sin(w.x*5.);vec2 g=vec2(w.x,w.y-ch)*vec2(5.,14.);c=mix(c,(vec3(.02,.13,.13)*(.6+.8*fb(g*3.))+vec3(.2,.9,.7)*caus(g)*.22)*mix(.4,1.,dia),smoothstep(.01,-.01,w.y-ch));
+  for(int i=0;i<12;i++){float n=float(i),sn=hs(vec2(n,9.))>.5?1.:-1.;vec2 o=vec2(mod(hs(vec2(n,3.))*2.+sn*t*(.02+.02*hs(vec2(n,4.))),2.)-1.,mix(-.7,.3,hs(vec2(n,5.)))+.012*sin(t+n));if(o.y>L-.09)continue;vec2 z=(w-o)*vec2(sn,2.6)*(.8+hs(vec2(n,8.))*.7);if(abs(z.x)>.07)continue;
+   float cp=length(z)-.021,rb=max(abs(z.y)-(-.014-z.x)*1.05,max(z.x+.014,-.042-.004*sin(t*9.+n)-z.x));c=mix(c,(vec3(.02,.16,.17)+vec3(.5,.9,.6)*smoothstep(0.,.03,z.y)*.8)*mix(.4,1.,dia),smoothstep(.004,-.004,min(cp,rb))*.9);}
+  for(int i=0;i<2;i++){vec2 e=w*(11.+float(i)*9.)+vec2(t*.1,-t*(.07+ag*.3)*float(i+1));float h=hs(floor(e)+float(i)*7.);c+=vec3(.5,1.,.85)*step(.9,h)*smoothstep(.12,.0,length(fract(e)-.5))*.35*exp(-f)*mix(.4,1.,dia);}
+  c=mix(c,(hz*.3+vec3(.2,.3,.3)*lt+.02)+.2*lt*fb(vec2(p.x*12.,p.y*40.)),smoothstep(.055,.0,f)*.6);
+  if(lamp>.01)c+=vec3(1.,.7,.3)*exp(-f*5.)*exp(-abs(p.x-TX)*2.6)*lamp*.3;
+ }
+ c+=(lt*.7+.22)*smoothstep(px*2.6,0.,abs(s))*.95+on*.25*smoothstep(.05,.0,abs(s));return c+vec3(1.6,1.1,.55)*cl*.35;}
+void main(){vec2 uv=(gl_FragCoord.xy*2.-r)/r.y;px=1.6/r.y;vec2 b=vec2(D.y,D.z);vec2 f=uv-vec2(0.,D.x),e=abs(f)-vec2(b.x-b.y,0.);float d=e.x<0.?abs(f.y)-b.y:length(e)-b.y;
+ vec2 onde=uv;if(d<0.){float g=pow(clamp(1.+d/.035,0.,1.),2.2);vec2 n=e.x<0.?vec2(0.,sign(f.y)):normalize(vec2(max(e.x,0.)*sign(f.x),f.y));onde-=n*g*.07;}
+ vec3 c=cena(onde);if(d<0.){float l=dot(c,vec3(.33));c=mix(vec3(l),c,.8)*.4+vec3(.012,.018,.022);
+  vec2 q=vec2(f.x-fx,f.y);c+=vec3(.95,.5,.2)*exp(-q.x*q.x*95.)*exp(-(f.y+b.y)*8.)*ff*.8;
+  float ps=.0145;vec2 m=mod(f+ps*.5,ps)-ps*.5,id=f-m-vec2(fx,0.);float rr=length(id),ra=ps*.44*smoothstep(.115,.0,rr)*(.72+.28*sin(rr*60.-t*5.))*ff;c+=vec3(1.,.86,.62)*smoothstep(px,-px,length(m)-ra)*.8*step(.0012,ra);
+  c+=smoothstep(px*2.2,0.,-d)*(.28+.45*smoothstep(-.05,.1,f.y));}
+ gl_FragColor=vec4(pow(aces(c*1.05),vec3(1./1.75)),1.);}`;
+const tela=$('#mar'),gl=tela.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});let U={},escala=Math.min(devicePixelRatio||1,1.6),vivo=false;
+function liga(){if(!gl)return;const p=gl.createProgram();for(const [k,s] of [[gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],[gl.FRAGMENT_SHADER,FS]]){const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)&&!gl.isContextLost()){console.error(gl.getShaderInfoLog(x));return}gl.attachShader(p,x)}
+  gl.bindAttribLocation(p,0,'a');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)||/error/i.test(gl.getProgramInfoLog(p)||'')){if(!gl.isContextLost())console.error(gl.getProgramInfoLog(p));return}gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  U={};for(const n of ['r','t','L','ag','lamp','es','fx','ff','cl','hz','me','al','lt','sol','D','tq'])U[n]=gl.getUniformLocation(p,n);vivo=true;tela.style.opacity=1}
+tela.addEventListener('webglcontextlost',e=>{e.preventDefault();vivo=false;tela.style.opacity=0});tela.addEventListener('webglcontextrestored',()=>{liga();medir()});
+let W=1,A=1,caixa=[0,0,0];
+function medir(){W=innerWidth;A=innerHeight;tela.width=Math.round(W*escala);tela.height=Math.round(A*escala);gl?.viewport(0,0,tela.width,tela.height);const b=$('#doca').getBoundingClientRect();caixa=[1-(b.top+b.height/2)/A*2,b.width/A,b.height/A];
+  $('#num').style.setProperty('--n',Math.round(lim(Math.min(A*.142,(W/2-.05*A/2)*.66),58,190))+'px');if(quieto.matches)pinta(0)}
+addEventListener('resize',medir);
+
+function pinta(ms){
+  // número: dentro da água quando cabe, na praia quando a maré está baixa
+  const n=$('#num'),cx=W/2+(.12-.178)*A/2-16,alt=n.offsetHeight,linha=(1-y)*A/2,topoDoca=(1-caixa[0]-caixa[2])*A/2,cabe=topoDoca-linha>alt+56?0:1;
+  acima=quieto.matches?cabe:acima+(cabe-acima)*.14;const ny=linha+26-(alt+52)*acima;n.style.transform=`translate(${Math.max(16,cx-n.offsetWidth)}px,${ny.toFixed(1)}px)`;
+  if(!vivo)return;const c=ceu();gl.uniform2f(U.r,tela.width,tela.height);
+  for(const [k,v] of [['t',quieto.matches?20:ms/1000%3600],['L',y],['ag',Math.min(1,agito)],['lamp',lamp],['es',c.es],['fx',foco],['ff',forca],['cl',clarao]])gl.uniform1f(U[k],v);
+  for(const k of ['hz','me','al','lt','sol'])gl.uniform3f(U[k],...c[k]);gl.uniform3f(U.D,...caixa);gl.uniform2f(U.tq,...toque);gl.drawArrays(gl.TRIANGLES,0,3)}
+let ant=0,lento=0;
+function quadro(ms){requestAnimationFrame(quadro);if(document.hidden||ms-ant<15)return;const cru=ms-ant,dt=Math.min(.05,cru/1000);
+  if(cru>36&&cru<400){if(++lento>24&&escala>.6){escala*=.82;lento=0;medir()}}else lento=Math.max(0,lento-1); // aparelho cansado: menos pontos
+  ant=ms;if(quieto.matches){if(y!==alvo||lamp!==lampAlvo||forca!==forcaA){y=alvo;lamp=lampAlvo;foco=focoA;forca=forcaA;pinta(0)}return}
+  const passo=dt/2;for(let i=0;i<2;i++){vel+=((alvo-y)*(arrasto?160:46)-vel*(arrasto?22:8.5))*passo;y+=vel*passo}
+  agito+=(Math.min(1,Math.abs(vel)*1.5)-agito)*(1-Math.exp(-dt*3));lamp+=(lampAlvo-lamp)*(1-Math.exp(-dt*(lampAlvo?1.6:4)));foco+=(focoA-foco)*(1-Math.exp(-dt*11));forca+=(forcaA-forca)*(1-Math.exp(-dt*7));toque[1]+=dt;clarao*=Math.exp(-dt*2.2);pinta(ms)}
+
+/* ---------- som: curto, baixo e só em resposta ao dedo ---------- */
+let AC=null;
+function som(tipo){try{AC??=new (window.AudioContext||window.webkitAudioContext)();AC.resume();const t=AC.currentTime;
+  if(tipo==='agua'){const b=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=b;f.type='bandpass';f.Q.value=1.6;f.frequency.setValueAtTime(420,t);f.frequency.exponentialRampToValueAtTime(1300,t+.16);f.frequency.exponentialRampToValueAtTime(320,t+.5);g.gain.value=.09;s.connect(f).connect(g).connect(AC.destination);s.start()}
+  else for(const [f0,v] of [[98,.09],[147,.05],[196,.025]]){const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(f0*.97,t);o.frequency.linearRampToValueAtTime(f0,t+.25);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.3);g.gain.setValueAtTime(v,t+1.2);g.gain.linearRampToValueAtTime(0,t+2.1);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+2.2)}}catch{}}
+
+/* ---------- somar, puxar, desfazer ---------- */
+let ultima=null,relogio=0;
+function mostra(){const ml=previa??total(),cheio=ml>=D.meta;alvo=nivel(ml);if(cheio&&!lampAlvo&&pronto&&previa==null){clarao=quieto.matches?0:1;som('meta');treme([30,60,120])}if(previa==null)lampAlvo=cheio?1:0;
+  $('#num b').textContent=L(ml);$('#num span').textContent=salvou?'of '+L(D.meta)+' liters':'not saved';if(quieto.matches&&pronto)requestAnimationFrame(()=>pinta(0))}
+function registra(ml){if(!ml)return;const id=agora()+'-'+Math.random().toString(36).slice(2,6),k=dia();const real=Math.max(ml,-total());if(!real)return;
+  muda(d=>{(d.dias[k]??=[]).push({id,ml:real,t:agora()});(d.metas??={})[k]=d.meta});ultima={id,k};$('#voz').textContent=L(total())+' of '+L(D.meta)+' liters';
+  const b=$('#desf');b.textContent='Undo '+(real>0?'+':'−')+Math.abs(real)+' ml';b.hidden=false;clearTimeout(relogio);relogio=setTimeout(some,7000)}
+const some=()=>{$('#desf').hidden=true;ultima=null};
+function desfaz(){if(!ultima)return;const {id,k}=ultima;some();muda(d=>d.dias[k]=(d.dias[k]||[]).filter(x=>x.id!==id));som('agua')}
+$('#desf').onclick=desfaz;
+const DES=[['cup','M5 8.500h11.500v5.500a5.750 5.750 0 0 1-11.500 0zM16.500 10H18a2.600 2.600 0 0 1 0 5.200h-1.800','M6.500 12h8.500v2a4.250 4.250 0 0 1-8.500 0z'],['glass','M5.500 3.500h13L17 20.500H7z','M7.700 10h8.600l-.8 8.800H8.500z'],['bottle','M10 2h4M10.500 2v4C10.500 8 8 8.700 8 11.300V19.500a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V11.300C16 8.700 13.500 8 13.500 6V2','M9.700 13h4.600v6.800H9.700z']];
+let preso=0;
+DES.forEach(([nome,traco,agua],i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<svg viewBox="0 0 24 24"><clipPath id="c${i}"><path d="${agua}"/></clipPath><g clip-path="url(#c${i})"><rect class="ag" x="0" y="${[12,10,13][i]}" width="24" height="14"/></g><path d="${traco}"/></svg>`;$('#doca').append(b);
+  b.onclick=()=>{const t=performance.now();if(t<preso)return;preso=t+450; // toque duplo não soma duas vezes
+    luz(i);b.classList.remove('bebe');void b.offsetWidth;b.classList.add('bebe');toque=[(i-1)*caixa[1]*.66,0];som('agua');registra(D.copos[i])};
+  b.onpointerenter=e=>{if(e.pointerType==='mouse')luz(i)}});
+const nomes=()=>[...$('#doca').children].forEach((b,i)=>b.setAttribute('aria-label',DES[i][0]+', '+D.copos[i]+' ml'));
+let apaga=0;function luz(i){focoA=(i-1)*caixa[1]*2/3;if(forca<.05)foco=focoA;forcaA=1;[...$('#doca').children].forEach((b,j)=>b.classList.toggle('on',i===j));clearTimeout(apaga);apaga=setTimeout(()=>{forcaA=0;$('#doca .on')?.classList.remove('on')},2600)}
+// puxar o mar: a água acompanha o dedo, de 50 em 50 ml
+tela.onpointerdown=e=>{if(arrasto)return;arrasto={id:e.pointerId,y:e.clientY,base:total(),ml:0};try{tela.setPointerCapture(e.pointerId)}catch{}toque=[(e.clientX*2-W)/A,0]};
+tela.onpointermove=e=>{if(!arrasto||e.pointerId!==arrasto.id)return;const dy=arrasto.y-e.clientY;if(!arrasto.foi&&Math.abs(dy)<9)return;arrasto.foi=true;const ml=lim(Math.round(dy/(A/2)*D.meta/50)*50,-arrasto.base,6000-arrasto.base);if(ml!==arrasto.ml){arrasto.ml=ml;treme(5)}previa=arrasto.base+ml;mostra()};
+const solta=vale=>e=>{if(!arrasto||e.pointerId!==arrasto.id)return;const ml=arrasto.ml;arrasto=null;previa=null;if(vale&&ml){som('agua');registra(ml)}else mostra()};
+tela.onpointerup=solta(true);tela.onpointercancel=solta(false);
+addEventListener('keydown',e=>{if($('#folha').open)return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();desfaz()}else if(/^[123]$/.test(e.key)&&!e.repeat)$('#doca').children[e.key-1].click();else if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();if(!e.repeat)registra(e.key==='ArrowUp'?50:-50)}});
+
+/* ---------- semana e meta ---------- */
+function mini(ml,k0){const k=lim(ml/(D.metas?.[k0]||D.meta),0,1),h=132-k*92,on=k>=1;return `<svg viewBox="0 0 46 150" aria-hidden="true"><rect width="46" height="150" rx="14" fill="#0a3440"/>${on?'<circle cx="23" cy="27" r="20" fill="#ffc45e" opacity=".32"/>':''}<path d="M16 38h14l5 106H11z" fill="#efe6d6"/><path d="M15.200 56h15.700l1 21H14.200zM13.200 98h19.700l1 21H12.200z" fill="#e0301f"/><path d="M14 21h18L23 11z" fill="#e0301f"/><rect x="17" y="21" width="12" height="13" fill="${on?'#ffd883':'#16414c'}"/><rect x="12" y="34" width="22" height="4" fill="#cdbfae"/>${k?`<path d="M0 ${h}q11.500-5 23 0t23 0V136a14 14 0 0 1-14 14H14A14 14 0 0 1 0 136z" fill="#15c9b8" opacity=".78"/>`:''}</svg>`}
+function folha(){const f=$('#folha'),hoje=new Date(agora()-4*36e5);let s='';for(let i=6;i>=0;i--){const d=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-i,12),kd=dia(+d),ml=total(kd);s+=`<div>${mini(ml,kd)}<b>${ml?L(ml):'0'}</b><i>${i?d.toLocaleDateString('en',{weekday:'short'}):'Today'}</i></div>`}
+  const linha=(n,v,k)=>`<div class="lin"><span>${n}</span><button class="p" type="button" data-k="${k}" data-s="-1" aria-label="less, ${n}"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><output>${v}</output><button class="p" type="button" data-k="${k}" data-s="1" aria-label="more, ${n}"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>`;
+  f.innerHTML=`<div class="cab"><h2>Week</h2><button class="p" type="button" data-k="fecha" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sem">${s}</div>`+linha('Goal',L(D.meta)+' L','meta')+DES.map(([n],i)=>linha(n[0].toUpperCase()+n.slice(1),D.copos[i]+' ml',i)).join('')}
+$('#abre').onclick=()=>{folha();$('#folha').showModal()};
+$('#folha').onclick=e=>{const f=$('#folha');if(e.target===f){const b=f.getBoundingClientRect();if(e.clientY<b.top||e.clientX<b.left||e.clientX>b.right)f.close();return}const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k==='fecha')return f.close();
+  const s=+b.dataset.s,k=b.dataset.k;muda(d=>{if(k==='meta'){d.meta=lim(d.meta+s*250,1000,5000);(d.metas??={})[dia()]=d.meta}else d.copos[k]=lim(d.copos[k]+s*50,50,1500)});nomes();folha();f.querySelector(`[data-k="${k}"][data-s="${s}"]`).focus()};
+
+/* ---------- vida ---------- */
+let pronto=false,hojeE=dia();
+addEventListener('storage',e=>{if(e.key===CHAVE){D=ler();nomes();mostra()}});
+const acorda=()=>{if(document.hidden)return;D=ler();if(dia()!==hojeE){hojeE=dia();some()}mostra();if(quieto.matches)pinta(0)};
+document.addEventListener('visibilitychange',acorda);setInterval(acorda,60000);
+liga();nomes();mostra();medir();y=alvo;acima=y<-.2?1:0;pronto=true;document.fonts.ready.then(medir);pinta(0);requestAnimationFrame(quadro);
+
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+window.__autoteste=()=>{const r=[],ok=(c,m)=>{if(!c)r.push(m)},ch=CHAVE,rel=agora,s=som;som=()=>{};try{CHAVE='high-tide-teste';localStorage.removeItem(CHAVE);D=ler();let t=new Date(2026,11,23,15).getTime();agora=()=>t;const b=$('#doca').children;preso=0;
+  ok(total()===0,'dia novo não começou em zero');b[1].click();ok(total()===300,'copo não somou');b[1].click();ok(total()===300,'toque duplo somou duas vezes');desfaz();ok(total()===0,'desfazer falhou');
+  const o=ler();o.dias[dia()]=[{id:'x',ml:500}];localStorage.setItem(CHAVE,JSON.stringify(o));registra(250);ok(total()===750,'apagou o que a outra aba salvou');registra(-5000);ok(total()===0,'passou de zero para baixo');
+  registra(2500);ok(lampAlvo===1&&Math.abs(nivel(total())-CHEIO)<1e-6,'meta não acendeu a lâmpada');registra(-50);ok(lampAlvo===0,'lâmpada ficou acesa abaixo da meta');
+  t=new Date(2026,11,24,3,30).getTime();ok(total()===2450,'virou o dia antes das 4h');t+=36e5;ok(total()===0,'não virou o dia às 4h');
+  registra(2500);const k0=dia();muda(d=>d.meta=3000);ok(mini(total(k0),k0).includes('ffd883'),'meta nova apagou a lâmpada de um dia cumprido');
+  const seg=getSelection().toString();ok(!seg,'texto selecionado');ok(gl?vivo:true,'a cena não ligou')}finally{localStorage.removeItem(CHAVE);CHAVE=ch;agora=rel;som=s;D=ler();some();clarao=0;mostra();y=alvo;lamp=lampAlvo}return r};
+</script>
+</body>
+</html>
